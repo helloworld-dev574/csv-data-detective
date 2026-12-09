@@ -121,8 +121,8 @@
     <tr><th>Tool</th><th>What it computes</th></tr>
     <tr><td><code>profile_dataset</code></td><td>Coverage, row counts, line types, exclusions and data-quality counts</td></tr>
     <tr><td><code>find_products</code></td><td>Stock codes whose description contains a search text, ranked by sales</td></tr>
-    <tr><td><code>aggregate_sales</code></td><td>One metric for filtered rows (dates, countries, stock codes), optionally grouped by month, day, country or product; shares and tie flags</td></tr>
-    <tr><td><code>compare_periods</code></td><td>Period A vs B with change and % change; top increases and decreases by country or product; a reconciliation check that group changes add up to the total</td></tr>
+    <tr><td><code>aggregate_sales</code></td><td>One metric for filtered rows (dates, countries, stock codes): totals, counts, averages (order value, units per order, unit price, sales per customer) and the median, largest and smallest order value; optionally grouped by month, day, country, product, customer or invoice; shares and tie flags for totals</td></tr>
+    <tr><td><code>compare_periods</code></td><td>Period A vs B for any metric, with change and % change; top increases and decreases by country, product or customer; for totals, a reconciliation check that group changes add up to the total change</td></tr>
     <tr><td><code>find_data_issues</code></td><td>Cancellations, cancellations that exactly reverse an earlier sale, very large quantities, zero prices, missing IDs</td></tr>
     <tr><td><code>create_chart</code></td><td>Bar or line chart specification from an earlier grouped result</td></tr>
   </table></div>
