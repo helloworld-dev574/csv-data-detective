@@ -50,6 +50,8 @@
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
   .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
   .card h3 { margin-top: 0; }
+  .stack figure img { max-width: 860px; }
+  .stack figure { margin: 14px 0 22px; }
   .note { color: var(--muted); font-size: .92rem; }
   footer { border-top: 1px solid var(--line); margin-top: 48px; padding: 24px 0 40px; color: var(--muted); font-size: .9rem; }
 </style>
@@ -85,7 +87,7 @@
 
 <section id="problem">
   <h2>Problem definition</h2>
-  <p>Given <strong>one CSV file</strong> of retail transactions in the UCI Online Retail schema [1] (InvoiceNo, StockCode, Description, Quantity, InvoiceDate, UnitPrice, CustomerID, Country) and a natural-language question, return:</p>
+  <p>Given <strong>one CSV file</strong> of retail transactions in the UCI Online Retail schema [1] (InvoiceNo, StockCode, Description, Quantity, InvoiceDate, UnitPrice, CustomerID, Country; an optional Category column, such as a product line, enables grouping by category) and a natural-language question, return:</p>
   <ul>
     <li>a short answer whose every figure comes from an executed tool result, cited by an evidence id;</li>
     <li>an appropriate chart;</li>
@@ -121,7 +123,7 @@
     <tr><th>Tool</th><th>What it computes</th></tr>
     <tr><td><code>profile_dataset</code></td><td>Coverage, row counts, line types, exclusions and data-quality counts</td></tr>
     <tr><td><code>find_products</code></td><td>Stock codes whose description contains a search text, ranked by sales</td></tr>
-    <tr><td><code>aggregate_sales</code></td><td>One metric for filtered rows (dates, countries, stock codes): totals, counts, averages (order value, units per order, unit price, sales per customer) and the median, largest and smallest order value; optionally grouped by month, day, country, product, customer or invoice; shares and tie flags for totals</td></tr>
+    <tr><td><code>aggregate_sales</code></td><td>One metric for filtered rows (dates, countries, stock codes): totals, counts, averages (order value, units per order, unit price, sales per customer) and the median, largest and smallest order value; optionally grouped by month, day, country, product, customer, invoice or category; shares and tie flags for totals</td></tr>
     <tr><td><code>compare_periods</code></td><td>Period A vs B for any metric, with change and % change; top increases and decreases by country, product or customer; for totals, a reconciliation check that group changes add up to the total change</td></tr>
     <tr><td><code>find_data_issues</code></td><td>Cancellations, cancellations that exactly reverse an earlier sale, very large quantities, zero prices, missing IDs</td></tr>
     <tr><td><code>create_chart</code></td><td>Bar or line chart specification from an earlier grouped result</td></tr>
@@ -181,6 +183,44 @@
     <figure><img src="assets/screenshots/10_synthetic_answer.png" alt="Answer on the synthetic data-quality file"><figcaption>Synthetic test file: the planted 5,000-unit reversal is found.</figcaption></figure>
     <figure><img src="assets/screenshots/11_upload_error.png" alt="Error message for an upload with missing columns"><figcaption>Invalid upload: the missing columns are listed.</figcaption></figure>
   </div>
+
+  <h3>A second dataset: analyst questions</h3>
+  <p>To check that the agent is not tied to one file, a public sample sales dataset [5] (2,823 order lines of model cars, January 2003 to May 2005, 307 orders, 92 customers, 19 countries) was converted to the app's columns by a short script. The product line became an optional <code>Category</code> column, so sales can also be grouped by category. Two findings came from preparing the file rather than from the app: the <code>PRICEEACH</code> column is capped at 100, so quantity &times; PRICEEACH misses the recorded SALES in 1,304 of 2,823 lines (46%) and the unit price was recomputed from SALES; and the file has orders that are on hold, in process or disputed, so not all recorded sales are completed revenue. The app labels amounts GBP; the source file states no currency.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Question</th><th>What the app found (every figure checked against tool results)</th></tr>
+    <tr><td>What does one row represent? How many orders are there?</td><td>One row is one product line on an order; 307 orders.</td></tr>
+    <tr><td>What are total recorded sales and average order value?</td><td>10,032,628.85 in sales; average order value 32,679.57.</td></tr>
+    <tr><td>How much did sales grow between 2003 and 2004?</td><td>+1,207,183.06 (+34.32%), led by the USA and France.</td></tr>
+    <tr><td>Someone says sales collapsed in 2005. Is that justified?</td><td>No: 2005 only covers January&ndash;May. Like for like, January&ndash;May sales rose 36.41%.</td></tr>
+    <tr><td>Which month repeatedly performs best? What might explain it?</td><td>November in both full years, driven by more orders; the cause is not in the data.</td></tr>
+    <tr><td>Which product category sells most? Is it the most profitable?</td><td>Classic Cars (39.07% of sales); profit cannot be judged without cost data.</td></tr>
+    <tr><td>Which three countries generate the most sales?</td><td>USA, Spain, France.</td></tr>
+    <tr><td>Does Spain's strong performance mean a broad customer base?</td><td>No: 5 customers, one of them 75.04% of Spain's sales.</td></tr>
+    <tr><td>Did 2004 growth come from more orders or bigger orders?</td><td>More orders (+38.46%); average order value fell 2.99%.</td></tr>
+  </table></div>
+
+  <div class="stack">
+    <figure><img src="assets/screenshots/21_sales_best_month_answer.png" alt="Answer explaining that November is the best month in both years"><figcaption><em>&ldquo;Which month repeatedly performs best? What might explain it?&rdquo;</em></figcaption></figure>
+    <figure><img src="assets/screenshots/21_sales_best_month_chart.png" alt="Line chart of monthly sales from January 2003 to May 2005 with peaks in November"><figcaption>Monthly sales: the November peaks of 2003 and 2004.</figcaption></figure>
+    <figure><img src="assets/screenshots/22_sales_collapse_2005_answer.png" alt="Answer explaining that 2005 is a partial year and January to May sales rose"><figcaption><em>&ldquo;Someone says sales collapsed in 2005. Is that conclusion justified?&rdquo;</em></figcaption></figure>
+    <figure><img src="assets/screenshots/25_sales_growth_orders_answer.png" alt="Answer showing that 2004 growth came from more orders"><figcaption><em>&ldquo;Did 2004 growth come from more orders or bigger orders?&rdquo;</em></figcaption></figure>
+    <figure><img src="assets/screenshots/23_sales_category_answer.png" alt="Answer listing sales by product category"><figcaption><em>&ldquo;Which product category generates the most sales? Is it necessarily the most profitable?&rdquo;</em></figcaption></figure>
+    <figure><img src="assets/screenshots/23_sales_category_chart.png" alt="Bar chart of sales by product category"><figcaption>Sales by product category.</figcaption></figure>
+    <figure><img src="assets/screenshots/24_sales_spain_answer.png" alt="Answer showing that Spain's sales come from five customers"><figcaption><em>&ldquo;Does Spain's strong performance mean it has a broad customer base?&rdquo;</em></figcaption></figure>
+    <figure><img src="assets/screenshots/24_sales_spain_chart.png" alt="Bar chart of sales by country"><figcaption>Sales by country.</figcaption></figure>
+  </div>
+
+  <h3>More questions on the UCI data</h3>
+  <div class="stack">
+    <figure><img src="assets/screenshots/31_uci_top_customers_answer.png" alt="Answer listing the top 10 customers and their combined share"><figcaption><em>&ldquo;Who are the top 10 customers by positive sales, and what share of all sales do they account for?&rdquo;</em> Lines without a customer ID are reported separately, not ranked as a customer.</figcaption></figure>
+    <figure><img src="assets/screenshots/31_uci_top_customers_chart.png" alt="Bar chart of the top 10 customers by sales"><figcaption>Top 10 customers.</figcaption></figure>
+    <figure><img src="assets/screenshots/32_uci_aov_countries_answer.png" alt="Answer listing the 10 countries with the highest average order value"><figcaption><em>&ldquo;Which 10 countries have the highest average order value, and how does that compare with the United Kingdom?&rdquo;</em></figcaption></figure>
+    <figure><img src="assets/screenshots/32_uci_aov_countries_chart.png" alt="Bar chart of average order value by country"><figcaption>Average order value by country.</figcaption></figure>
+    <figure><img src="assets/screenshots/33_uci_daily_march_answer.png" alt="Answer describing daily sales in March 2011"><figcaption><em>&ldquo;How did daily positive sales move in March 2011, and which day was the highest?&rdquo;</em></figcaption></figure>
+    <figure><img src="assets/screenshots/33_uci_daily_march_chart.png" alt="Line chart of daily sales in March 2011"><figcaption>Daily sales in March 2011.</figcaption></figure>
+    <figure><img src="assets/screenshots/34_uci_largest_orders_answer.png" alt="Answer listing the five largest orders with customer, country and date"><figcaption><em>&ldquo;What were the five largest orders, and who placed them?&rdquo;</em></figcaption></figure>
+    <figure><img src="assets/screenshots/34_uci_largest_orders_chart.png" alt="Bar chart of the five largest orders"><figcaption>The five largest orders.</figcaption></figure>
+  </div>
 </section>
 
 <section id="references">
@@ -190,6 +230,7 @@
     <li>LangGraph documentation: <a href="https://docs.langchain.com/oss/python/langgraph/workflows-agents">Workflows and agents</a>.</li>
     <li>Streamlit documentation: <a href="https://docs.streamlit.io/">docs.streamlit.io</a>.</li>
     <li>DeepSeek API documentation: <a href="https://api-docs.deepseek.com/">api-docs.deepseek.com</a>.</li>
+    <li><em>Sample Sales Data</em> (sales_data_sample.csv), a public sample dataset shared on Kaggle; used here only for the second-dataset demonstration.</li>
   </ol>
 </section>
 
