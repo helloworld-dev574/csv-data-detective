@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" width="1200" height="520" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>CSV Data Detective architecture</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3c4a5c"/>
+    </marker>
+    <style>
+      .box { fill: #ffffff; stroke: #8a9bb0; stroke-width: 1.5; rx: 10; }
+      .key { fill: #eaf2fd; stroke: #257de0; stroke-width: 1.8; rx: 10; }
+      .ext { fill: #fff4ec; stroke: #f47230; stroke-width: 1.5; rx: 10; }
+      .group { fill: #f6f8fb; stroke: #b8c4d3; stroke-width: 1.5; stroke-dasharray: 6 4; rx: 14; }
+      .t { font-size: 15px; font-weight: 600; fill: #191919; }
+      .s { font-size: 12.5px; fill: #4a5563; }
+      .lbl { font-size: 12px; fill: #3c4a5c; }
+      .g { font-size: 13px; font-weight: 600; fill: #3c4a5c; }
+      .ln { stroke: #3c4a5c; stroke-width: 1.6; fill: none; marker-end: url(#arrow); }
+      .dash { stroke-dasharray: 5 4; }
+    </style>
+  </defs>
+
+  <!-- Row 1: input path -->
+  <rect class="box" x="20" y="30" width="170" height="70"/>
+  <text class="t" x="105" y="60" text-anchor="middle">User</text>
+  <text class="s" x="105" y="80" text-anchor="middle">question + CSV file</text>
+
+  <rect class="box" x="240" y="30" width="220" height="70"/>
+  <text class="t" x="350" y="60" text-anchor="middle">Streamlit interface</text>
+  <text class="s" x="350" y="80" text-anchor="middle">app.py</text>
+
+  <rect class="box" x="510" y="30" width="220" height="70"/>
+  <text class="t" x="620" y="60" text-anchor="middle">Load and validate</text>
+  <text class="s" x="620" y="80" text-anchor="middle">data.py: schema, types, line rules</text>
+
+  <rect class="box" x="780" y="30" width="200" height="70"/>
+  <text class="t" x="880" y="60" text-anchor="middle">pandas DataFrame</text>
+  <text class="s" x="880" y="80" text-anchor="middle">+ data-quality report</text>
+
+  <path class="ln" d="M190,65 H236"/>
+  <path class="ln" d="M460,65 H506"/>
+  <path class="ln" d="M730,65 H776"/>
+
+  <!-- LangGraph group -->
+  <rect class="group" x="230" y="150" width="760" height="330"/>
+  <text class="g" x="310" y="176">LangGraph agent (agent.py)</text>
+  <text class="s" x="310" y="195">state: question, messages, tool_rounds, evidence, trace, usage, verification</text>
+
+  <rect class="key" x="260" y="225" width="220" height="90"/>
+  <text class="t" x="370" y="255" text-anchor="middle">Model node</text>
+  <text class="s" x="370" y="276" text-anchor="middle">chooses tool calls</text>
+  <text class="s" x="370" y="295" text-anchor="middle">or writes the answer</text>
+
+  <rect class="key" x="560" y="225" width="200" height="90"/>
+  <text class="t" x="660" y="255" text-anchor="middle">Tool node</text>
+  <text class="s" x="660" y="276" text-anchor="middle">validates arguments,</text>
+  <text class="s" x="660" y="295" text-anchor="middle">runs tools, stores E1, E2...</text>
+
+  <rect class="key" x="260" y="375" width="220" height="80"/>
+  <text class="t" x="370" y="405" text-anchor="middle">Verify node</text>
+  <text class="s" x="370" y="426" text-anchor="middle">every figure vs tool evidence</text>
+
+  <rect class="box" x="790" y="215" width="180" height="175"/>
+  <text class="t" x="880" y="240" text-anchor="middle">6 pandas tools</text>
+  <text class="s" x="880" y="262" text-anchor="middle">tools.py</text>
+  <text class="s" x="805" y="286">profile_dataset</text>
+  <text class="s" x="805" y="305">find_products</text>
+  <text class="s" x="805" y="324">aggregate_sales</text>
+  <text class="s" x="805" y="343">compare_periods</text>
+  <text class="s" x="805" y="362">find_data_issues</text>
+  <text class="s" x="805" y="381">create_chart</text>
+
+  <!-- External model -->
+  <rect class="ext" x="20" y="225" width="170" height="90"/>
+  <text class="t" x="105" y="255" text-anchor="middle">DeepSeek API</text>
+  <text class="s" x="105" y="276" text-anchor="middle">deepseek-flash</text>
+  <text class="s" x="105" y="295" text-anchor="middle">tool calling</text>
+
+  <!-- Output -->
+  <rect class="box" x="1030" y="375" width="150" height="80"/>
+  <text class="t" x="1105" y="405" text-anchor="middle">Answer</text>
+  <text class="s" x="1105" y="426" text-anchor="middle">chart + tool trace</text>
+
+  <!-- Arrows inside -->
+  <path class="ln" d="M280,100 V221"/>
+  <text class="lbl" x="288" y="140">question</text>
+  <path class="ln" d="M880,100 V211"/>
+  <text class="lbl" x="888" y="140">data</text>
+
+  <path class="ln" d="M480,255 H556"/>
+  <text class="lbl" x="490" y="247">tool calls</text>
+  <path class="ln" d="M560,290 H484"/>
+  <text class="lbl" x="488" y="308">results</text>
+  <path class="ln" d="M760,270 H786"/>
+
+  <path class="ln" d="M190,262 H256"/>
+  <path class="ln" d="M260,282 H194"/>
+
+  <path class="ln" d="M330,315 V371"/>
+  <text class="lbl" x="338" y="348">answer</text>
+  <path class="ln dash" d="M450,375 V319"/>
+  <text class="lbl" x="458" y="341">retry once if a figure</text>
+  <text class="lbl" x="458" y="355">is unsupported</text>
+
+  <path class="ln" d="M480,415 H1026"/>
+  <text class="lbl" x="600" y="408">checked answer, evidence, chart, trace</text>
+
+  <text class="s" x="20" y="505">Loop ends when the model answers or the tool-round limit is reached (then it must answer). The baseline is the same graph limited to one tool round, without the retry.</text>
+</svg>

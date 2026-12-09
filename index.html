@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSV Data Detective</title>
+<meta name="description" content="CSV Data Detective: a LangGraph agent that answers questions about retail sales data with computed, checked and traceable figures. IERG5050 Fall 2026 project.">
+<style>
+  :root {
+    --bg: #ffffff; --surface: #f5f7fa; --ink: #1b1f24; --muted: #59636e; --line: #dde3ea;
+    --accent: #1f6fd1; --accent-soft: #e8f1fc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #15181c; --surface: #1e2329; --ink: #e8ecf0; --muted: #a3adb8; --line: #333b44;
+      --accent: #5aa2f0; --accent-soft: #1d2a3a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 17px/1.65 "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif; }
+  header.hero { background: var(--surface); border-bottom: 1px solid var(--line); }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 16px; }
+  .hero .wrap { padding-top: 56px; padding-bottom: 40px; }
+  .eyebrow { color: var(--accent); font-weight: 600; letter-spacing: .02em; margin: 0 0 8px; }
+  h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.15; margin: 0 0 12px; }
+  .lede { font-size: 1.2rem; color: var(--muted); max-width: 46em; margin: 0 0 20px; }
+  .meta { color: var(--muted); font-size: .95rem; margin: 0 0 24px; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn { display: inline-block; padding: 9px 16px; border-radius: 8px; border: 1px solid var(--accent);
+         color: var(--accent); text-decoration: none; font-weight: 600; font-size: .95rem; }
+  .btn.primary { background: var(--accent); color: #fff; }
+  nav.toc { position: sticky; top: 0; background: var(--bg); border-bottom: 1px solid var(--line); z-index: 5; }
+  nav.toc .wrap { display: flex; gap: 18px; overflow-x: auto; padding-top: 10px; padding-bottom: 10px; white-space: nowrap; }
+  nav.toc a { color: var(--muted); text-decoration: none; font-size: .92rem; }
+  nav.toc a:hover { color: var(--accent); }
+  section { padding: 40px 0 8px; }
+  h2 { font-size: 1.6rem; margin: 0 0 14px; padding-top: 8px; }
+  h3 { font-size: 1.15rem; margin: 24px 0 8px; }
+  p, li { max-width: 48em; }
+  a { color: var(--accent); }
+  code { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-size: .9em; }
+  figure { margin: 18px 0; }
+  figure img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; }
+  table { border-collapse: collapse; width: 100%; font-size: .93rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--accent-soft); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .card h3 { margin-top: 0; }
+  .note { color: var(--muted); font-size: .92rem; }
+  footer { border-top: 1px solid var(--line); margin-top: 48px; padding: 24px 0 40px; color: var(--muted); font-size: .9rem; }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">IERG5050 Fall 2026 &middot; Option 1 &middot; Individual project</p>
+    <h1>CSV Data Detective</h1>
+    <p class="lede">Ask a question about retail sales data in plain English and get an answer whose figures are computed by real analysis code, checked against the tool results, and shown with a chart and a step-by-step trace.</p>
+    <p class="meta">[STUDENT NAME] &middot; [STUDENT ID] &middot; December 2026</p>
+    <div class="buttons">
+      <a class="btn primary" href="#demo">See the demo</a>
+      <a class="btn" href="#architecture">System architecture</a>
+    </div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Sections">
+  <div class="wrap">
+    <a href="#motivation">Motivation</a><a href="#problem">Problem</a><a href="#approach">Approach</a>
+    <a href="#architecture">Architecture</a><a href="#implementation">Implementation</a><a href="#demo">Demo</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<section id="motivation">
+  <h2>Motivation</h2>
+  <p>Small retailers, analysts and students often have a sales export and simple-sounding questions: <em>Which products sell most? Why did sales fall in February?</em> Answering them correctly is harder than it looks. You must decide which rows count (cancellations, returns, zero prices, missing customer IDs), choose the right calculation, and check that a breakdown by product or country really adds up to the total change.</p>
+  <p>Dashboards answer only the questions they were built for. A general chatbot understands the question but may invent or miscalculate a number. This project combines the two: a language model that plans the analysis, and deterministic code that does every calculation.</p>
+</section>
+
+<section id="problem">
+  <h2>Problem definition</h2>
+  <p>Given <strong>one CSV file</strong> of retail transactions in the UCI Online Retail schema [1] (InvoiceNo, StockCode, Description, Quantity, InvoiceDate, UnitPrice, CustomerID, Country) and a natural-language question, return:</p>
+  <ul>
+    <li>a short answer whose every figure comes from an executed tool result, cited by an evidence id;</li>
+    <li>an appropriate chart;</li>
+    <li>a visible record of the operations performed (tool, validated arguments, result summary, timing);</li>
+    <li>a clear message when the question cannot be answered from the data, or the file is unusable.</li>
+  </ul>
+  <p>Supported questions: totals, rankings, country comparisons, period changes, contributions to a change, and data-quality checks. Out of scope: arbitrary CSV layouts, forecasting, customer segmentation, and causal explanations (the app describes contributions, not causes).</p>
+</section>
+
+<section id="approach">
+  <h2>Solution approach</h2>
+  <div class="grid">
+    <div class="card"><h3>An agent loop, not a fixed pipeline</h3><p>A LangGraph state graph lets the model choose a tool, read its result and decide whether a follow-up is needed, for up to six rounds. The order of steps is decided at run time.</p></div>
+    <div class="card"><h3>Typed tools do all calculations</h3><p>Six pandas tools with validated arguments. The model never writes or runs code; invalid arguments come back as error messages it can correct.</p></div>
+    <div class="card"><h3>Every figure is checked</h3><p>A verify node matches each number in the answer against the tool evidence, allowing only the rounding shown. One correction round is allowed; otherwise the answer is flagged.</p></div>
+    <div class="card"><h3>Calculation rules live in code</h3><p>Sales, cancellations, net value, missing IDs, duplicates and product scope follow written, tested rules (see the <a href="#data">data rules</a>).</p></div>
+  </div>
+</section>
+
+<section id="architecture">
+  <h2>System architecture</h2>
+  <figure>
+    <img src="assets/architecture.svg" alt="Architecture: the Streamlit interface sends the question and the validated data to a LangGraph agent. The model node calls the DeepSeek API and chooses tool calls; the tool node validates arguments and runs six pandas tools, storing results as evidence; the verify node checks every figure against the evidence and allows one retry; the checked answer, chart and trace go back to the user.">
+    <figcaption>Data and control flow. A single-pass baseline mode runs the same graph limited to one tool round, without the retry.</figcaption>
+  </figure>
+  <p><strong>Flow of one question.</strong> (1) The CSV is validated and each line classified (sale, cancellation, zero price, adjustment). (2) The model receives the question and a schema-level summary of the data, never raw customer rows. (3) It requests tool calls; the tool node validates the arguments, runs pandas, and stores each result as evidence E1, E2, &hellip; (4) The model reads the results and either requests more tools or answers. (5) The verify node checks the figures. (6) The interface shows the answer, a chart, the trace and the token cost.</p>
+</section>
+
+<section id="implementation">
+  <h2>Implementation details</h2>
+  <h3>Tools</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Tool</th><th>What it computes</th></tr>
+    <tr><td><code>profile_dataset</code></td><td>Coverage, row counts, line types, exclusions and data-quality counts</td></tr>
+    <tr><td><code>find_products</code></td><td>Stock codes whose description contains a search text, ranked by sales</td></tr>
+    <tr><td><code>aggregate_sales</code></td><td>One metric for filtered rows (dates, countries, stock codes), optionally grouped by month, day, country or product; shares and tie flags</td></tr>
+    <tr><td><code>compare_periods</code></td><td>Period A vs B with change and % change; top increases and decreases by country or product; a reconciliation check that group changes add up to the total</td></tr>
+    <tr><td><code>find_data_issues</code></td><td>Cancellations, cancellations that exactly reverse an earlier sale, very large quantities, zero prices, missing IDs</td></tr>
+    <tr><td><code>create_chart</code></td><td>Bar or line chart specification from an earlier grouped result</td></tr>
+  </table></div>
+
+  <h3>Agent state and graph (LangGraph)</h3>
+  <p>State: <code>question, messages, tool_rounds, evidence, trace, charts, usage, verification, answer, stop_reason</code>. Nodes: <code>model</code>, <code>tools</code>, <code>verify</code>. Conditional edges: model &rarr; tools when tool calls were requested, otherwise &rarr; verify; tools &rarr; model; verify &rarr; model once if a figure is unsupported, otherwise end. When the round limit is reached the model is called without tools and must answer.</p>
+
+  <h3 id="data">Data and calculation rules</h3>
+  <p>Data: UCI Online Retail [1], all <strong>99,602 rows</strong> with InvoiceDate from 1 January to 31 March 2011 (of 541,909), no sampling. Measured issues: 1,875 cancellation lines, 513 zero-price lines, 29.62% of rows without CustomerID, 784 exact duplicates, and one 74,215-unit order cancelled 16 minutes later.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Rule</th><th>Definition</th></tr>
+    <tr><td>Line value</td><td>Quantity &times; UnitPrice, in GBP</td></tr>
+    <tr><td>positive_sales</td><td>Invoice not starting with &ldquo;C&rdquo;, Quantity &gt; 0, UnitPrice &gt; 0</td></tr>
+    <tr><td>cancellation_value</td><td>InvoiceNo starting with &ldquo;C&rdquo; (negative values), reported separately</td></tr>
+    <tr><td>net_value</td><td>Signed sum of all valid lines; transaction value, not profit</td></tr>
+    <tr><td>Missing CustomerID</td><td>Kept in all totals; only the customer count needs an ID</td></tr>
+    <tr><td>Duplicates</td><td>Kept and reported (the source has no line number to tell them apart)</td></tr>
+    <tr><td>Product level</td><td>Merchandise codes only (postage, fees, manual adjustments excluded); the all-lines total is reported alongside</td></tr>
+    <tr><td>Dates, % change</td><td>Inclusive calendar days; (B &minus; A) / |A| &times; 100, undefined when A = 0</td></tr>
+    <tr><td>Uploads</td><td>Rows with unreadable dates or numbers, empty identifiers or negative prices are excluded and reported with their CSV line numbers</td></tr>
+  </table></div>
+
+  <h3>Stack and controls</h3>
+  <p>Python 3.14, pandas 3.1, LangGraph 1.2, <code>langchain-deepseek</code> 1.2 with DeepSeek <code>deepseek-flash</code> (temperature 0, thinking mode off), Streamlit 1.68, Plotly 7.2, pytest 9.2 (28 offline tests). Limits: 6 tool rounds, 60 s timeout, 2 retries, one correction, 25 questions per session. The API key is read from a local <code>.env</code> file and never logged. Product descriptions and other cell text are treated as data, not instructions.</p>
+</section>
+
+<section id="demo">
+  <h2>Demo</h2>
+  <p>The screenshots below are from live runs of the app on the real January&ndash;March 2011 data. The app runs locally with a DeepSeek API key.</p>
+
+  <figure><img src="assets/screenshots/01_home.png" alt="Start screen of the app with dataset choice, mode, sample questions and a question box"><figcaption>Start screen: choose the dataset (real data, a synthetic test file, or an upload) and the mode, then pick a sample question or type your own.</figcaption></figure>
+
+  <h3>A simple question</h3>
+  <div class="grid">
+    <figure><img src="assets/screenshots/03_simple_answer.png" alt="Answer to the question about total positive sales in each month"><figcaption><em>&ldquo;What were total positive sales in each month?&rdquo;</em> One tool call; every figure cites evidence E1.</figcaption></figure>
+    <figure><img src="assets/screenshots/08_unsupported_question.png" alt="Answer explaining that the dataset has no cost or profit data"><figcaption><em>&ldquo;What was the profit margin in March 2011?&rdquo;</em> The data has no cost field, so the app says so instead of inventing a figure.</figcaption></figure>
+  </div>
+
+  <h3>A multi-step investigation</h3>
+  <p>Question: <em>&ldquo;Positive sales fell from January to February 2011. Which products contributed most to that change, and is anything unusual behind the biggest one?&rdquo;</em></p>
+  <ol>
+    <li>The model calls <code>compare_periods</code> by product (E1): all-lines sales fell from GBP 691,364.56 to GBP 523,631.89; on merchandise lines the change is &minus;GBP 163,039.54 and the product changes reconcile exactly. One product, stock code 23166 (MEDIUM CERAMIC TOP STORAGE JAR), accounts for 47.34% of the decline.</li>
+    <li>Reading this, it calls <code>find_data_issues</code> for January (E2) and <code>aggregate_sales</code> for 23166 by month (E3).</li>
+    <li>The evidence shows the jar's January sales were one 74,215-unit line (GBP 77,183.60, invoice 541431) that was cancelled 16 minutes later (C541433). The answer reports this as a reversed order, not a change in demand.</li>
+  </ol>
+  <div class="grid">
+    <figure><img src="assets/screenshots/04_multistep_answer.png" alt="Answer to the multi-step question with evidence ids"><figcaption>Answer with evidence ids and a passed number check.</figcaption></figure>
+    <figure><img src="assets/screenshots/05_multistep_chart.png" alt="Bar chart of the largest product changes from January to February"><figcaption>Chart of the largest product changes.</figcaption></figure>
+    <figure><img src="assets/screenshots/06_tool_trace.png" alt="Tool trace table with model decisions, tool calls, evidence ids and timings"><figcaption>Tool trace: two rounds of tool calls chosen by the model.</figcaption></figure>
+    <figure><img src="assets/screenshots/07_baseline_answer.png" alt="Single-pass baseline answer to the same question"><figcaption>The single-pass baseline finds the contributors but cannot check the jar.</figcaption></figure>
+  </div>
+
+  <h3>Data quality and invalid files</h3>
+  <div class="grid">
+    <figure><img src="assets/screenshots/02_data_quality.png" alt="Data quality tab"><figcaption>Data-quality summary of the real data.</figcaption></figure>
+    <figure><img src="assets/screenshots/10_synthetic_answer.png" alt="Answer on the synthetic data-quality file"><figcaption>Synthetic test file: the planted 5,000-unit reversal is found.</figcaption></figure>
+    <figure><img src="assets/screenshots/11_upload_error.png" alt="Error message for an upload with missing columns"><figcaption>Invalid upload: the missing columns are listed.</figcaption></figure>
+  </div>
+</section>
+
+<section id="references">
+  <h2>References</h2>
+  <ol>
+    <li>D. Chen, <em>Online Retail</em>, UCI Machine Learning Repository, 2015. <a href="https://doi.org/10.24432/C5BW33">doi:10.24432/C5BW33</a>. CC BY 4.0.</li>
+    <li>LangGraph documentation: <a href="https://docs.langchain.com/oss/python/langgraph/workflows-agents">Workflows and agents</a>.</li>
+    <li>Streamlit documentation: <a href="https://docs.streamlit.io/">docs.streamlit.io</a>.</li>
+    <li>DeepSeek API documentation: <a href="https://api-docs.deepseek.com/">api-docs.deepseek.com</a>.</li>
+  </ol>
+</section>
+
+</main>
+<footer><div class="wrap">CSV Data Detective &middot; IERG5050 Fall 2026 &middot; [STUDENT NAME]</div></footer>
+</body>
+</html>
